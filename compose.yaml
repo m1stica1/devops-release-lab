@@ -1,0 +1,19 @@
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    command: ["python", "app.py", "--host", "0.0.0.0", "--manifest", "/state/active.json"]
+    volumes:
+      - type: bind
+        source: ./state
+        target: /state
+        read_only: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
