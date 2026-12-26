@@ -2,6 +2,25 @@
 
 A small DevOps learning lab: a dependency-free Python HTTP service, a container definition, CI test jobs for GitHub and GitLab, and an executable local release gate. It demonstrates **candidate → health check → atomic promotion → rollback**, with no credentials, cloud accounts, or production endpoints.
 
+> **Learning lab · Python 3.12 · Docker Compose · GitHub Actions / GitLab CI**  
+> Local verification: 6 tests passed. Hosted CI and container validation are separate from these results.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A["Candidate manifest"] --> B["Validate & stage"]
+    B --> C{"HTTP health probe"}
+    C -->|Healthy| D["Atomic active manifest update"]
+    C -->|Unhealthy or timeout| E["Keep current release"]
+    D --> F["Live HTTP service"]
+    G["Previous manifest"] -->|Rollback via same gate| B
+```
+
+**What to look for:** a successful candidate becomes active without restarting the live service, an unhealthy candidate leaves the current release unchanged, and rollback reuses the health gate.
+
+[Run locally](#run-the-lab) · [Container option](#container-option) · [Implementation](#how-it-works) · [Verification](#verification)
+
 ## Run the lab
 
 Requirements: Python 3.12; Docker + Compose is optional. No pip dependencies.
