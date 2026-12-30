@@ -90,11 +90,9 @@ All **six tests** passed on Windows with Python 3.12.16 and in a disposable Linu
 
 ### GitHub Actions
 
-[Run #3 · status and logs](https://github.com/m1stica1/devops-release-lab/actions/runs/52821669080) · [`e9e1023`](https://github.com/m1stica1/devops-release-lab/commit/e9e1023d5a2f1474347c5837b2f387d6625b1328) · 2026-12-30 UTC · [Workflow](.github/workflows/ci.yml)
+[Run #3](https://github.com/m1stica1/devops-release-lab/actions/runs/52821669080) **passed** on 2026-12-30 UTC at commit [`e9e1023`](https://github.com/m1stica1/devops-release-lab/commit/e9e1023d5a2f1474347c5837b2f387d6625b1328). [Workflow](.github/workflows/ci.yml)
 
-[Run #2](https://github.com/m1stica1/devops-release-lab/actions/runs/51940363522) **passed** on 2026-12-28 UTC at [`f9a7da0`](https://github.com/m1stica1/devops-release-lab/commit/f9a7da04702c3f192519a57f701c5dff36064430).
-
-The [release test job](https://github.com/m1stica1/devops-release-lab/actions/runs/51940363522/job/162069068440) passed **all six tests** in `python:3.12.16-slim`.
+The [release job](https://github.com/m1stica1/devops-release-lab/actions/runs/52821669080/job/163508720050) passed **all six tests** in `python:3.12.16-slim` on Ubuntu 26.04. The live service kept serving v2 after the candidate returned HTTP 503. Rollback then restored v1.
 
 | Scenario | Observed result |
 | --- | --- |
