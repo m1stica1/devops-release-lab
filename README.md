@@ -1,9 +1,10 @@
-# Local Release & Rollback Lab
+# DevOps Release Lab
 
-A small DevOps learning lab: a dependency-free Python HTTP service, a container definition, CI test jobs for GitHub and GitLab, and an executable local release gate. It demonstrates **candidate → health check → atomic promotion → rollback**, with no credentials, cloud accounts, or production endpoints.
+[![GitHub Actions on main](https://github.com/m1stica1/devops-release-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/m1stica1/devops-release-lab/actions/workflows/ci.yml)
 
-> **Learning lab · Python 3.12 · Docker Compose · GitHub Actions / GitLab CI**  
-> Local verification: 6 tests passed. Hosted CI and container validation are separate from these results.
+Promote or roll back a release manifest while a Python HTTP service keeps running. The CLI starts a temporary candidate and checks its health over HTTP. If the check fails or times out, the service keeps the current release and the rollback target stays intact.
+
+[Architecture](#architecture) · [Quick start](#quick-start) · [Verified results](#verified-results) · [Scope](#scope-and-limitations)
 
 ## Architecture
 
@@ -17,61 +18,95 @@ flowchart LR
     G["Previous manifest"] -->|Rollback via same gate| B
 ```
 
-**What to look for:** a successful candidate becomes active without restarting the live service, an unhealthy candidate leaves the current release unchanged, and rollback reuses the health gate.
+### How it works
 
-[Run locally](#run-the-lab) · [Container option](#container-option) · [Implementation](#how-it-works) · [Verification](#verification)
+1. [The release CLI](release.py) validates a manifest, stages a snapshot in a temporary directory and starts a candidate on a random loopback port.
+2. `GET /healthz` must return HTTP 200, the expected version and status `ok`. The probe has a two-second timeout.
+3. For a new version, the CLI saves the old manifest as `state/previous.json` and atomically replaces `state/active.json`. [The live service](app.py) reads the active file on each request.
+4. Rollback sends the previous manifest through the same checks. Promoting an identical manifest again preserves the rollback target.
 
-## Run the lab
+## Quick start
 
-Requirements: Python 3.12; Docker + Compose is optional. No pip dependencies.
+Use Python 3.12. The lab uses the standard library and local loopback connections. Docker Compose is optional.
+
+### Run the lab
+
+In one terminal, clone the repository, run the tests, initialize v1 and start the service.
 
 ```sh
+git clone https://github.com/m1stica1/devops-release-lab.git
+cd devops-release-lab
 python -m unittest discover -s tests -v
 python release.py promote release.json
 python app.py --manifest state/active.json
 ```
 
-In another terminal (use `curl.exe` on Windows PowerShell if needed):
+In a second terminal, check the current version and promote [v2](examples/v2.json). On Windows PowerShell, use `curl.exe` if `curl` resolves to an alias.
 
 ```sh
-curl http://127.0.0.1:8080/healthz  # v1, ok
+curl http://127.0.0.1:8080/healthz
 python release.py promote examples/v2.json
-curl http://127.0.0.1:8080/version  # v2, ok
-python release.py promote examples/v3-bad.json  # returns exit 1 / HTTP 503
-curl http://127.0.0.1:8080/version  # still v2
-python release.py rollback
-curl http://127.0.0.1:8080/version  # v1, ok
+curl http://127.0.0.1:8080/version
 ```
 
-Stop the service with Ctrl+C. `state/` contains disposable local manifests and is not tracked by Git.
-
-## Container option
-
-First initialize the local release state with `python release.py promote release.json`. Then run:
+Try the [unhealthy candidate](examples/v3-bad.json). **Exit code 1 is expected.** The candidate returns HTTP 503 and the CLI refuses promotion.
 
 ```sh
+python release.py promote examples/v3-bad.json
+```
+
+Confirm that the live service still reports v2, then roll back and check for v1.
+
+```sh
+curl http://127.0.0.1:8080/version
+python release.py rollback
+curl http://127.0.0.1:8080/version
+```
+
+Stop the service with Ctrl+C. Git ignores the disposable manifests in `state/`.
+
+### Container option
+
+Stop any local copy using port 8080. Start the [Compose service](compose.yaml) with the same host state.
+
+```sh
+python release.py promote release.json
 docker compose up --build -d
 docker compose ps
 curl http://127.0.0.1:8080/healthz
-# Run the same promotion and rollback commands above from the host.
-docker compose down
 ```
 
-Compose publishes only loopback, uses a non-root service user, a read-only filesystem and a read-only state directory mount, drops capabilities, and defines a health check. Do not mount real credentials into this lab. The Python base image is patch-version tagged, not digest-pinned; verify and pin its digest before production use.
+Repeat the promotion and rollback commands on the host. Run `docker compose down` when finished.
 
-## How it works
+Compose publishes the service on loopback, runs it as a non-root user, drops capabilities and checks `/healthz`. The container filesystem and state mount are read-only. The [Dockerfile](Dockerfile) uses a Python patch tag. Verify and pin the image digest before production use. Keep credentials out of the lab.
 
-1. `release.py` reads and validates a candidate manifest, copies it into private temporary staging, and starts the same HTTP service on an ephemeral loopback port.
-2. Promotion requires a real HTTP 200 response with the candidate version and healthy status. A failed or timed-out probe has no effect on active or previous manifests.
-3. The known previous release is retained; the active manifest is replaced atomically within one directory. The running service reads the active manifest for each request.
-4. Rollback revalidates the previous manifest and promotes it through the same gate.
+## Verified results
 
-This is **manifest promotion**, not a container-image/code rollout. The health flag intentionally models a failing artifact. Single local operator only: concurrent promotions are unsupported; history is one release deep, and the previous/active pair is not a crash-atomic transaction. No availability, performance, or production safety claim is made. Real delivery would require immutable images, a trusted deployment target, serialization, readiness and external probes, and a durable release journal. CI jobs run the local test suite only; they do not deploy or use deployment credentials.
+<a name="verification"></a>
 
-## Verification
+### GitHub Actions
 
-Local Python 3.12.16 run: **6 tests passed**. The integration test exercises the CLI and real loopback HTTP endpoint: v1 → v2 → rejected unhealthy candidate (v2 remains active) → rollback to v1, without restarting the live service. Other tests cover invalid manifest, missing active release, missing rollback target, idempotent retry, and probe timeout. Docker and hosted CI were not executed in the development environment; their configurations are provided for independent verification.
+[Run #2](https://github.com/m1stica1/devops-release-lab/actions/runs/51940363522) **passed** on 2026-12-28 UTC at [`f9a7da0`](https://github.com/m1stica1/devops-release-lab/commit/f9a7da04702c3f192519a57f701c5dff36064430). [Workflow](.github/workflows/ci.yml)
 
-## Learning exercise
+The [release test job](https://github.com/m1stica1/devops-release-lab/actions/runs/51940363522/job/162069068440) passed **all six tests** in `python:3.12.16-slim`. A separate local run also passed all six on Python 3.12.16. The [integration test](tests/test_release.py) invokes the CLI and queries the same running HTTP service throughout the release sequence.
 
-AI-assisted learning lab. Run it yourself and be able to explain why an HTTP 503 prevents promotion, why atomic rename avoids partial reads, what the previous manifest contains, and how you would replace this teaching model with a genuine immutable-image rollout. Do not represent this as paid production experience.
+| Scenario | Observed result |
+| --- | --- |
+| Promote v1, then v2 | The live endpoint reported v1, then returned HTTP 200 with v2 and status `ok`. |
+| Reject `v3-bad` | The candidate returned HTTP 503. Both manifests stayed byte-for-byte unchanged and the live service still returned v2. |
+| Roll back | The live endpoint returned HTTP 200 with v1 and status `ok`. |
+| Retry v2 | Repeating the promotion preserved v1 as the rollback target. |
+| Simulate a probe timeout | The original v1 manifest remained active. |
+| Invalid or missing state | The CLI refused malformed input and a rollback without a previous version. The service returned HTTP 503 for a missing active manifest. |
+
+GitHub Actions and the [GitLab CI configuration](.gitlab-ci.yml) both run the Python suite. Local validation also passed `docker compose config --quiet`. These results cover the Python tests and Compose configuration only. A container deployment and a GitLab run remain unverified.
+
+## Scope and limitations
+
+- The CLI switches JSON manifests. The `healthy` flag simulates an unhealthy release. Application code and container images stay fixed.
+- Use one operator at a time. History holds one previous release. Each file replacement is atomic, but the pair can become inconsistent if the process stops between writes.
+- These local checks establish behavior under the tested conditions. They provide no uptime or performance guarantee.
+
+### Learning exercise
+
+This AI-assisted lab is a learning project. Trace why HTTP 503 blocks promotion, how atomic replacement prevents partial reads and which version rollback will use. For image deployments, consider immutable digests, serialized releases, external health checks and a durable release history.
