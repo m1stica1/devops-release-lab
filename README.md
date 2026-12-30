@@ -84,11 +84,17 @@ Compose publishes the service on loopback, runs it as a non-root user, drops cap
 
 <a name="verification"></a>
 
+### Local verification on 2026-12-30
+
+All **six tests** passed on Windows with Python 3.12.16 and in a disposable Linux container using `python:3.12.16-slim`. The [integration test](tests/test_release.py) queried one running HTTP service through promotion, rejection of the unhealthy candidate and rollback.
+
 ### GitHub Actions
 
-[Run #2](https://github.com/m1stica1/devops-release-lab/actions/runs/51940363522) **passed** on 2026-12-28 UTC at [`f9a7da0`](https://github.com/m1stica1/devops-release-lab/commit/f9a7da04702c3f192519a57f701c5dff36064430). [Workflow](.github/workflows/ci.yml)
+[Run #3 · status and logs](https://github.com/m1stica1/devops-release-lab/actions/runs/52821669080) · [`e9e1023`](https://github.com/m1stica1/devops-release-lab/commit/e9e1023d5a2f1474347c5837b2f387d6625b1328) · 2026-12-30 UTC · [Workflow](.github/workflows/ci.yml)
 
-The [release test job](https://github.com/m1stica1/devops-release-lab/actions/runs/51940363522/job/162069068440) passed **all six tests** in `python:3.12.16-slim`. A separate local run also passed all six on Python 3.12.16. The [integration test](tests/test_release.py) invokes the CLI and queries the same running HTTP service throughout the release sequence.
+[Run #2](https://github.com/m1stica1/devops-release-lab/actions/runs/51940363522) **passed** on 2026-12-28 UTC at [`f9a7da0`](https://github.com/m1stica1/devops-release-lab/commit/f9a7da04702c3f192519a57f701c5dff36064430).
+
+The [release test job](https://github.com/m1stica1/devops-release-lab/actions/runs/51940363522/job/162069068440) passed **all six tests** in `python:3.12.16-slim`.
 
 | Scenario | Observed result |
 | --- | --- |
