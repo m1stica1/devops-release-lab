@@ -92,11 +92,11 @@ All **six tests** passed on Windows with Python 3.12.16 and in a disposable Linu
 
 <!-- ci:results:start -->
 
-[Run #4](https://github.com/m1stica1/devops-release-lab/actions/runs/52914922406) **passed** on 2026-12-31 UTC at commit [`b001c11`](https://github.com/m1stica1/devops-release-lab/commit/b001c11deee284a71d91490cdf8db416ec3303f2). [Workflow](.github/workflows/ci.yml)
+[Run #5](https://github.com/m1stica1/devops-release-lab/actions/runs/52918305014) **passed** on 2026-12-31 UTC at commit [`10874a3`](https://github.com/m1stica1/devops-release-lab/commit/10874a36067eb3728662ae09db2ef1c1a57d7111). [Workflow](.github/workflows/ci.yml)
 
 `actions/checkout` v7.0.1 ran on **Node.js 24**. The job log contained no Node.js 20 deprecation warnings.
 
-The [release job](https://github.com/m1stica1/devops-release-lab/actions/runs/52914922406/job/163821004416) passed **all six tests** in `python:3.12.16-slim` on Ubuntu 26.04. The live service kept serving v2 after the candidate returned HTTP 503. Rollback then restored v1.
+The [release job](https://github.com/m1stica1/devops-release-lab/actions/runs/52918305014/job/163832078477) passed **all 6 tests** in `python:3.12.16-slim` on Ubuntu 26.04. The live service kept serving v2 after the candidate returned HTTP 503. Rollback then restored v1.
 
 <!-- ci:results:end -->
 

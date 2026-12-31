@@ -1,0 +1,23 @@
+{
+  "actions": {
+    "checkout": "7.0.1"
+  },
+  "attempt": 1,
+  "date": "2026-12-31",
+  "jobs": {
+    "test": 163832078477
+  },
+  "metrics": {
+    "image": "python:3.12.16-slim",
+    "tests": 6,
+    "ubuntu": "26.04"
+  },
+  "node20_warning": false,
+  "node24": true,
+  "number": 5,
+  "repo": "devops-release-lab",
+  "run": 52918305014,
+  "schema": 1,
+  "sha": "10874a36067eb3728662ae09db2ef1c1a57d7111",
+  "workflow": "ci.yml"
+}
